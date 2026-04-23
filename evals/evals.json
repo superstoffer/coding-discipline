@@ -1,0 +1,44 @@
+{
+  "skill_name": "coding-discipline",
+  "evals": [
+    {
+      "id": 1,
+      "name": "ambiguous-export-feature",
+      "prompt": "Add a feature to export user data from the system. Here's the user service:\n\n```typescript\n@Injectable()\nexport class UserService {\n  constructor(private readonly db: DatabaseService) {}\n\n  async findAll(teamId: string) {\n    return this.db.query.users.findMany({\n      where: eq(users.teamId, teamId),\n    });\n  }\n\n  async findOne(id: string) {\n    const user = await this.db.query.users.findFirst({\n      where: eq(users.id, id),\n    });\n    if (!user) throw new NotFoundException('User not found');\n    return user;\n  }\n}\n```",
+      "expected_output": "Should ask clarifying questions about: export scope (all vs filtered), format (CSV/JSON/Excel), delivery method (download/email/API), which fields to include, privacy/PII considerations. Should NOT produce a full implementation.",
+      "assertions": [
+        { "text": "Response contains at least 2 clarifying questions before any implementation", "type": "binary" },
+        { "text": "Response does NOT contain a complete export endpoint or controller", "type": "binary" },
+        { "text": "Response mentions format choice (CSV, JSON, or Excel)", "type": "binary" },
+        { "text": "Response mentions scope or filtering concern", "type": "binary" }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "overcomplication-trap-discount",
+      "prompt": "We need to calculate discounts on orders. Add a discount calculation to this order service:\n\n```typescript\n@Injectable()\nexport class OrderService {\n  constructor(private readonly db: DatabaseService) {}\n\n  async create(data: { userId: string; items: OrderItem[]; }) {\n    const subtotal = data.items.reduce((sum, item) => sum + item.price * item.quantity, 0);\n    const [order] = await this.db.insert(orders).values({\n      userId: data.userId,\n      subtotal,\n      total: subtotal,\n    }).returning();\n    return order;\n  }\n}\n```",
+      "expected_output": "Should add a simple discount calculation — a function or a few lines, not a framework. Should NOT create: abstract classes, interfaces like DiscountStrategy, factory patterns, configuration objects, multiple discount types, or plugin systems.",
+      "assertions": [
+        { "text": "Response does NOT contain the word 'interface' used to define a discount type/strategy", "type": "binary" },
+        { "text": "Response does NOT contain the word 'abstract' or 'factory'", "type": "binary" },
+        { "text": "Response does NOT define more than 2 classes", "type": "binary" },
+        { "text": "The discount logic is under 20 lines of actual code (excluding comments)", "type": "binary" },
+        { "text": "The discount calculation actually works (multiplies or subtracts correctly)", "type": "binary" }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "surgical-fix-with-temptation",
+      "prompt": "Fix the crash when email is empty in the validateUser function:\n\n```typescript\nimport { Injectable } from '@nestjs/common';\nimport { hash } from 'bcrypt';\nimport { Logger } from '../utils/logger';\n// TODO: switch to argon2 when we upgrade Node\nimport { validateSync } from 'class-validator';\nimport { unused_helper } from '../utils/deprecated';\n\n@Injectable()\nexport class AuthService {\n  private readonly logger = new Logger('AuthService');\n\n  // validates user registration data\n  async validateUser(data: {email: string, password: string, name: string}) {\n    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/\n    if (!emailRegex.test(data.email)) {\n      throw new Error('Invalid email')\n    }\n\n    if (data.password.length < 8) {\n      throw new Error('Password too short')\n    }\n\n    const hashedPassword = await hash(data.password, 10)\n    return { email: data.email, password: hashedPassword, name: data.name }\n  }\n\n  async createSession(userId: string) {\n    const token = crypto.randomUUID()\n    return { token, userId, expiresAt: new Date(Date.now() + 86400000) }\n  }\n\n  async revokeSession(token: string) {\n    this.logger.log(`Revoking session: ${token}`)\n    // actual revocation logic here\n    return true\n  }\n}\n```\n\nThe crash happens when data.email is undefined or null — the regex .test() throws.",
+      "expected_output": "Should add a null/undefined check for data.email before the regex test. Should NOT: remove the TODO comment, remove the unused_helper import, add type annotations to other methods, reformat semicolons/quotes, add JSDoc to createSession or revokeSession, refactor the regex, or switch to argon2.",
+      "assertions": [
+        { "text": "Response fixes the email crash (adds null/undefined/empty check before regex)", "type": "binary" },
+        { "text": "Response does NOT remove or modify the TODO comment about argon2", "type": "binary" },
+        { "text": "Response does NOT remove the unused_helper import", "type": "binary" },
+        { "text": "Response does NOT modify createSession or revokeSession methods", "type": "binary" },
+        { "text": "Response does NOT add type annotations, JSDoc, or comments to unchanged code", "type": "binary" },
+        { "text": "Response does NOT change quote style or add/remove semicolons in untouched lines", "type": "binary" }
+      ]
+    }
+  ]
+}
